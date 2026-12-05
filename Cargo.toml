@@ -1,7 +1,19 @@
 [package]
 name = "rasteron"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
+# 默认 features 启用 font_truetype→fontdue，其用到 `cast_signed`（1.87 稳定），
+# 故默认构建的 MSRV 为 1.87；edition 2021 本身只需 1.56。
+rust-version = "1.87"
+description = "A no_std, dependency-free 2D software rasterizer that draws directly into your framebuffer."
+license = "Apache-2.0"
+repository = "https://github.com/moyanj/rasteron"
+readme = "README.md"
+authors = ["moyan <1561515308@qq.com>"]
+keywords = ["rasterizer", "no-std", "framebuffer", "2d", "graphics"]
+categories = ["graphics", "rendering", "no-std", "embedded"]
+# 发布包不应包含 agent 知识库（AGENTS.md）与本地 agent 状态（.omo/）。
+exclude = [".omo/", "AGENTS.md", "**/AGENTS.md"]
 
 [dependencies]
 fontdue = { version = "0.9.4", optional = true }

@@ -39,10 +39,8 @@ renderer.draw_line(
 
 ```toml
 [dependencies]
-rasteron = { path = "../rasteron" }   # 或 git = "<仓库地址>"
+rasteron = "0.1"
 ```
-
-项目尚未发布到 crates.io，仓库也未配置远端；`git` 方式需替换为实际地址。
 
 ## 适合谁
 
@@ -185,8 +183,8 @@ cargo bench                                         # 16 组 criterion 基准，
 `--no-default-features` 是验证「关闭 `programmable` / `font_truetype` 后不碰浮点」的
 唯一门径，任何改动后都应跑一遍。
 
-MSRV 为 Rust 1.85+（下限由 `edition = "2024"` 决定）。
+MSRV 为 Rust 1.87+（下限由默认启用的 `font_truetype` → `fontdue` 决定；关闭该 feature 可更低）。
 
 ## 许可证
 
-**尚未声明许可证**，仓库也未配置远端。发布或作为依赖引入前，需先补 `LICENSE` 文件与 `Cargo.toml` 的 `license` 字段。
+[Apache-2.0](LICENSE)。源码与发布包均以 Apache License 2.0 授权。
