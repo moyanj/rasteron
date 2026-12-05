@@ -140,13 +140,7 @@ impl Font for TtfFont {
         }
     }
 
-    fn rasterize(
-        &self,
-        c: char,
-        px: f32,
-        layout: &GlyphLayout,
-        mask: &mut [u8],
-    ) -> Option<usize> {
+    fn rasterize(&self, c: char, px: f32, layout: &GlyphLayout, mask: &mut [u8]) -> Option<usize> {
         // 空白字符没有位图，但仍返回 0 让调用方正常推进画笔。
         if c.is_whitespace() {
             return Some(0);
@@ -367,11 +361,7 @@ mod tests {
             j.bearing_x
         );
         // 'i' 无悬挂部，位图左沿就在原点上。
-        assert!(
-            i.bearing_x >= 0,
-            "'i' 不应有悬挂部，实得 {}",
-            i.bearing_x
-        );
+        assert!(i.bearing_x >= 0, "'i' 不应有悬挂部，实得 {}", i.bearing_x);
         // 两者 advance 相同但 bearing 不同——说明 bearing 不是从 advance 推的。
         assert_eq!(i.advance, j.advance);
     }
@@ -422,7 +412,7 @@ mod tests {
         // 字符的原因。
         let a = font.layout('A', 32.0).expect("'A'").advance;
         let g = font.layout('g', 32.0).expect("'g'").advance;
-        let bar = font.layout('|', 32.0).expect("'|'" ).advance;
+        let bar = font.layout('|', 32.0).expect("'|'").advance;
         assert!(a > g, "'A' 应比 'g' 宽：{a} vs {g}");
         assert!(g > bar, "'g' 应比 '|' 宽：{g} vs {bar}");
     }

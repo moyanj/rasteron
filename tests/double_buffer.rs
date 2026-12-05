@@ -121,11 +121,7 @@ fn draws_do_not_touch_the_front_buffer_before_swap() {
             "绘制应落在后台缓冲区"
         );
     }
-    assert_eq!(
-        &storage[..size][..],
-        &before[..],
-        "swap 之前前台不得被触碰"
-    );
+    assert_eq!(&storage[..size][..], &before[..], "swap 之前前台不得被触碰");
 }
 
 /// 单缓冲模式下 `swap_buffers` 是空操作。

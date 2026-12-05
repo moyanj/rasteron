@@ -23,7 +23,7 @@ use rasteron::framebuffer::FramebufferInfo;
 use rasteron::utils::{sub_view, sub_view_with_back_buffer};
 
 use shared::{
-    ALL_FORMATS, CORE_FORMATS, OPAQUE, SIZE_HD, SIZE_SD, TRANSLUCENT, PixFb, criterion_config,
+    ALL_FORMATS, CORE_FORMATS, OPAQUE, PixFb, SIZE_HD, SIZE_SD, TRANSLUCENT, criterion_config,
     gradient_texture,
 };
 
@@ -37,21 +37,25 @@ fn bench_set_pixel_opaque(c: &mut Criterion) {
     for format in CORE_FORMATS {
         let (width, height) = SIZE_SD;
         let mut fb = PixFb::new(width, height, format);
-        group.bench_with_input(BenchmarkId::from_parameter(format!("{format:?}")), &format, |b, _| {
-            let mut x = 0usize;
-            let mut y = 0usize;
-            b.iter(|| {
-                fb.renderer.set_pixel(black_box(x), black_box(y), &OPAQUE);
-                x += 1;
-                if x >= width {
-                    x = 0;
-                    y += 1;
-                    if y >= height {
-                        y = 0;
+        group.bench_with_input(
+            BenchmarkId::from_parameter(format!("{format:?}")),
+            &format,
+            |b, _| {
+                let mut x = 0usize;
+                let mut y = 0usize;
+                b.iter(|| {
+                    fb.renderer.set_pixel(black_box(x), black_box(y), &OPAQUE);
+                    x += 1;
+                    if x >= width {
+                        x = 0;
+                        y += 1;
+                        if y >= height {
+                            y = 0;
+                        }
                     }
-                }
-            });
-        });
+                });
+            },
+        );
     }
 
     group.finish();
@@ -67,21 +71,26 @@ fn bench_set_pixel_alpha(c: &mut Criterion) {
     for format in CORE_FORMATS {
         let (width, height) = SIZE_SD;
         let mut fb = PixFb::new(width, height, format);
-        group.bench_with_input(BenchmarkId::from_parameter(format!("{format:?}")), &format, |b, _| {
-            let mut x = 0usize;
-            let mut y = 0usize;
-            b.iter(|| {
-                fb.renderer.set_pixel(black_box(x), black_box(y), &TRANSLUCENT);
-                x += 1;
-                if x >= width {
-                    x = 0;
-                    y += 1;
-                    if y >= height {
-                        y = 0;
+        group.bench_with_input(
+            BenchmarkId::from_parameter(format!("{format:?}")),
+            &format,
+            |b, _| {
+                let mut x = 0usize;
+                let mut y = 0usize;
+                b.iter(|| {
+                    fb.renderer
+                        .set_pixel(black_box(x), black_box(y), &TRANSLUCENT);
+                    x += 1;
+                    if x >= width {
+                        x = 0;
+                        y += 1;
+                        if y >= height {
+                            y = 0;
+                        }
                     }
-                }
-            });
-        });
+                });
+            },
+        );
     }
 
     group.finish();
@@ -95,22 +104,26 @@ fn bench_get_pixel(c: &mut Criterion) {
         let (width, height) = SIZE_SD;
         // `get_pixel` 只读，故不需要可变绑定。
         let fb = PixFb::new(width, height, format);
-        group.bench_with_input(BenchmarkId::from_parameter(format!("{format:?}")), &format, |b, _| {
-            let mut x = 0usize;
-            let mut y = 0usize;
-            b.iter(|| {
-                let pixel = fb.renderer.get_pixel(black_box(x), black_box(y));
-                black_box(pixel);
-                x += 7;
-                if x >= width {
-                    x = 0;
-                    y += 3;
-                    if y >= height {
-                        y = 0;
+        group.bench_with_input(
+            BenchmarkId::from_parameter(format!("{format:?}")),
+            &format,
+            |b, _| {
+                let mut x = 0usize;
+                let mut y = 0usize;
+                b.iter(|| {
+                    let pixel = fb.renderer.get_pixel(black_box(x), black_box(y));
+                    black_box(pixel);
+                    x += 7;
+                    if x >= width {
+                        x = 0;
+                        y += 3;
+                        if y >= height {
+                            y = 0;
+                        }
                     }
-                }
-            });
-        });
+                });
+            },
+        );
     }
 
     group.finish();
@@ -197,12 +210,14 @@ fn bench_swap_buffers(c: &mut Criterion) {
         // 呈现后前台应带上后台的内容：首像素的 alpha 为 Rgba8888 的
         // 不透明值 255。这既证明拷贝范围正确，也证明基准没测空操作。
         assert_eq!(
-            fb.front_bytes()[3], 255,
+            fb.front_bytes()[3],
+            255,
             "swap_buffers 应把后台内容呈现到前台首像素"
         );
         // 末像素同样被覆盖，排除「只拷了第一行」这类残缺实现。
         assert_eq!(
-            fb.front_bytes()[fb.front.len() - 1], 255,
+            fb.front_bytes()[fb.front.len() - 1],
+            255,
             "swap_buffers 应覆盖到最后一行的最后一个像素"
         );
     }
@@ -328,15 +343,20 @@ fn bench_all_formats_write(c: &mut Criterion) {
 
     for format in ALL_FORMATS {
         let mut fb = PixFb::new(width, height, format);
-        group.bench_with_input(BenchmarkId::from_parameter(format!("{format:?}")), &format, |b, _| {
-            let mut x = 0usize;
-            let mut y = 0usize;
-            b.iter(|| {
-                fb.renderer.set_pixel(black_box(x), black_box(y), &TRANSLUCENT);
-                x = (x + 1) % width;
-                y = (y + 7) % height;
-            });
-        });
+        group.bench_with_input(
+            BenchmarkId::from_parameter(format!("{format:?}")),
+            &format,
+            |b, _| {
+                let mut x = 0usize;
+                let mut y = 0usize;
+                b.iter(|| {
+                    fb.renderer
+                        .set_pixel(black_box(x), black_box(y), &TRANSLUCENT);
+                    x = (x + 1) % width;
+                    y = (y + 7) % height;
+                });
+            },
+        );
     }
 
     group.finish();
@@ -351,7 +371,11 @@ fn bench_sub_view(c: &mut Criterion) {
     let info = FramebufferInfo::new(width, height, width * 4, PixelFormat::Rgba8888);
     let mut fb = vec![0u8; info.buffer_size()];
 
-    for (x, y, w, h) in [(0usize, 0usize, 640usize, 480usize), (8, 8, 640, 480), (960, 540, 960, 540)] {
+    for (x, y, w, h) in [
+        (0usize, 0usize, 640usize, 480usize),
+        (8, 8, 640, 480),
+        (960, 540, 960, 540),
+    ] {
         let label = format!("at_{x}_{y}_{w}x{h}");
         group.bench_with_input(BenchmarkId::new("rgba8888", &label), &label, |b, _| {
             b.iter(|| {
@@ -377,9 +401,16 @@ fn bench_sub_view_swap(c: &mut Criterion) {
 
     group.bench_function("960x540_present", |b| {
         b.iter(|| {
-            let mut view =
-                sub_view_with_back_buffer(black_box(&mut fb), black_box(&mut back), &info, 0, 0, 960, 540)
-                    .expect("窗口应可用");
+            let mut view = sub_view_with_back_buffer(
+                black_box(&mut fb),
+                black_box(&mut back),
+                &info,
+                0,
+                0,
+                960,
+                540,
+            )
+            .expect("窗口应可用");
             view.swap_buffers();
         });
     });

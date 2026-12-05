@@ -322,10 +322,7 @@ impl FontLayout {
     /// 新建一份文本布局描述。
     #[must_use]
     pub const fn new(metrics: FontMetrics, advance: f32) -> Self {
-        FontLayout {
-            metrics,
-            advance,
-        }
+        FontLayout { metrics, advance }
     }
 
     /// 行高（像素）：相邻两行基线的间距。
@@ -374,14 +371,7 @@ pub trait Font {
     /// # 恐慌
     ///
     /// `mask.len() < layout.mask_len()` 时 panic。
-    fn rasterize(
-        &self,
-        c: char,
-        px: f32,
-        layout: &GlyphLayout,
-        mask: &mut [u8],
-    ) -> Option<usize>;
-
+    fn rasterize(&self, c: char, px: f32, layout: &GlyphLayout, mask: &mut [u8]) -> Option<usize>;
 }
 
 /// 预先光栅化好的字形：尺寸 + 掩码切片。
@@ -444,13 +434,7 @@ impl<'a> Renderer<'a> {
     /// # 恐慌
     ///
     /// 不会 panic：所有越界情形静默退化（位图完全在画面外则什么都不画）。
-    pub fn draw_glyph(
-        &mut self,
-        origin: Pixel,
-        layout: &GlyphLayout,
-        mask: &[u8],
-        color: Color,
-    ) {
+    pub fn draw_glyph(&mut self, origin: Pixel, layout: &GlyphLayout, mask: &[u8], color: Color) {
         let (w, h) = (layout.width, layout.height);
         if w == 0 || h == 0 {
             return;
@@ -986,12 +970,7 @@ mod tests {
             bearing_y: 5,
             advance: 1.0,
         };
-        renderer.draw_glyph(
-            Pixel::new(0, 2),
-            &layout,
-            &[255; 5],
-            Color::new(0, 255, 0),
-        );
+        renderer.draw_glyph(Pixel::new(0, 2), &layout, &[255; 5], Color::new(0, 255, 0));
 
         assert_eq!(
             renderer.get_pixel(0, 0),
@@ -1051,12 +1030,7 @@ mod tests {
             advance: 4.0,
         };
         // 声称 4×4 却只给 2 字节掩码：静默退化而非二次 panic。
-        renderer.draw_glyph(
-            Pixel::new(0, 4),
-            &layout,
-            &[255; 2],
-            Color::new(255, 0, 0),
-        );
+        renderer.draw_glyph(Pixel::new(0, 4), &layout, &[255; 2], Color::new(255, 0, 0));
         assert_eq!(renderer.buffer(), &blank[..]);
     }
 
@@ -1245,12 +1219,14 @@ mod tests {
         };
         assert_eq!(m.line_height(), 15.0);
         assert!(m.is_finite());
-        assert!(!FontMetrics {
-            ascent: f32::INFINITY,
-            descent: 0.0,
-            line_gap: 0.0
-        }
-        .is_finite());
+        assert!(
+            !FontMetrics {
+                ascent: f32::INFINITY,
+                descent: 0.0,
+                line_gap: 0.0
+            }
+            .is_finite()
+        );
     }
 
     /// `alloc` 路径与零分配路径必须画出一模一样的像素——
@@ -1333,8 +1309,8 @@ mod tests {
     #[cfg(feature = "font_bitmap")]
     mod bitmap {
         use super::super::{Font, UNKNOWN_CHAR};
-        use crate::font::font_8x16::DEFAULT_FONT;
         use super::alloc::vec;
+        use crate::font::font_8x16::DEFAULT_FONT;
 
         #[test]
         fn default_font_reports_missing_non_ascii_glyph() {

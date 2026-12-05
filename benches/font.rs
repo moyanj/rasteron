@@ -28,7 +28,7 @@ use core::hint::black_box;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group};
 use rasteron::color::{Color, PixelFormat};
-use rasteron::font::{Char, FontMetrics, FontLayout, GlyphLayout, PenX};
+use rasteron::font::{Char, FontLayout, FontMetrics, GlyphLayout, PenX};
 use rasteron::pixel::Pixel;
 
 // `Font` trait 必须导入才能调用 `layout` / `rasterize` / `has_glyph`。
@@ -40,7 +40,7 @@ use rasteron::font::Font as _;
 #[cfg(feature = "font_truetype")]
 use rasteron::font::ttf::TtfFont;
 
-use shared::{OPAQUE, SIZE_HD, SIZE_SD, criterion_config, PixFb};
+use shared::{OPAQUE, PixFb, SIZE_HD, SIZE_SD, criterion_config};
 
 /// 子集化测试字体（DejaVu Sans，7 字形，2048 unitsPerEm）。
 ///
@@ -195,23 +195,25 @@ impl rasteron::font::Font for BitmapFont {
     }
 
     fn metrics(&self, _px: f32) -> FontMetrics {
-        FontMetrics { ascent: 12.0, descent: 4.0, line_gap: 0.0 }
+        FontMetrics {
+            ascent: 12.0,
+            descent: 4.0,
+            line_gap: 0.0,
+        }
     }
 
-    fn rasterize(
-        &self,
-        c: char,
-        _px: f32,
-        layout: &GlyphLayout,
-        mask: &mut [u8],
-    ) -> Option<usize> {
+    fn rasterize(&self, c: char, _px: f32, layout: &GlyphLayout, mask: &mut [u8]) -> Option<usize> {
         let needed = layout.mask_len()?;
         assert!(mask.len() >= needed, "BitmapFont::rasterize: 掩码容量不足");
         // 用字符值生成有纹理的掩码：纯常量填充会让 blit_mask 的分支
         // 被预测得一干二净，掩盖真实的混合成本。
         let seed = c as u8;
         for (index, byte) in mask[..needed].iter_mut().enumerate() {
-            *byte = if (index as u8).wrapping_add(seed) % 3 == 0 { 255 } else { 96 };
+            *byte = if (index as u8).wrapping_add(seed) % 3 == 0 {
+                255
+            } else {
+                96
+            };
         }
         Some(needed)
     }
@@ -480,7 +482,12 @@ fn bench_draw_glyph(c: &mut Criterion) {
             advance: side as f32,
         };
         b.iter(|| {
-            fb.renderer.draw_glyph(black_box(Pixel::new(100, 0)), &layout, black_box(&mask), OPAQUE);
+            fb.renderer.draw_glyph(
+                black_box(Pixel::new(100, 0)),
+                &layout,
+                black_box(&mask),
+                OPAQUE,
+            );
         });
     });
 
@@ -569,28 +576,46 @@ fn bench_font_layout_types(c: &mut Criterion) {
     let mut group = c.benchmark_group("font_layout_types");
 
     group.bench_function("mask_len", |b| {
-        let layout = GlyphLayout { width: 16, height: 24, bearing_x: 0, bearing_y: 20, advance: 17.5 };
+        let layout = GlyphLayout {
+            width: 16,
+            height: 24,
+            bearing_x: 0,
+            bearing_y: 20,
+            advance: 17.5,
+        };
         b.iter(|| {
             black_box(black_box(&layout).mask_len());
         });
     });
 
     group.bench_function("metrics_line_height", |b| {
-        let metrics = FontMetrics { ascent: 12.0, descent: 4.0, line_gap: 2.0 };
+        let metrics = FontMetrics {
+            ascent: 12.0,
+            descent: 4.0,
+            line_gap: 2.0,
+        };
         b.iter(|| {
             black_box(black_box(&metrics).line_height());
         });
     });
 
     group.bench_function("metrics_is_finite", |b| {
-        let metrics = FontMetrics { ascent: 12.0, descent: 4.0, line_gap: 2.0 };
+        let metrics = FontMetrics {
+            ascent: 12.0,
+            descent: 4.0,
+            line_gap: 2.0,
+        };
         b.iter(|| {
             black_box(black_box(&metrics).is_finite());
         });
     });
 
     group.bench_function("font_layout_new", |b| {
-        let metrics = FontMetrics { ascent: 12.0, descent: 4.0, line_gap: 2.0 };
+        let metrics = FontMetrics {
+            ascent: 12.0,
+            descent: 4.0,
+            line_gap: 2.0,
+        };
         b.iter(|| {
             black_box(FontLayout::new(black_box(metrics), black_box(8.0)));
         });

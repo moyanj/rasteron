@@ -1,10 +1,10 @@
+use crate::Pixel;
 use crate::core::Renderer;
 use crate::framebuffer::FramebufferInfo;
 #[cfg(feature = "programmable")]
 use crate::programmable::{Vec2, Viewport};
 #[cfg(feature = "simd")]
 use crate::simd;
-use crate::Pixel;
 
 /// 按可见窗口构造单缓冲子渲染器，实现无状态裁剪。
 ///
@@ -369,11 +369,7 @@ pub(crate) fn sat_i64(value: usize) -> i64 {
 #[cfg(feature = "programmable")]
 #[inline(always)]
 pub(crate) fn floor_to_usize(value: f32) -> usize {
-    if value < 0.0 {
-        0
-    } else {
-        value as usize
-    }
+    if value < 0.0 { 0 } else { value as usize }
 }
 
 /// 向上取整后转为 `usize`；非正值与 `NaN` 返回 `0`。

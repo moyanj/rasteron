@@ -272,10 +272,9 @@ fn header_size_for(format: PixelFormat) -> usize {
         | PixelFormat::Rgba8888
         | PixelFormat::Bgra8888
         | PixelFormat::Rgb565 => FILE_HEADER_LEN + ENCODE_DIB_LEN,
-        PixelFormat::Bgr565
-        | PixelFormat::Xrgb8888
-        | PixelFormat::Rgb24
-        | PixelFormat::Bgr24 => FILE_HEADER_LEN + INFO_HEADER_LEN,
+        PixelFormat::Bgr565 | PixelFormat::Xrgb8888 | PixelFormat::Rgb24 | PixelFormat::Bgr24 => {
+            FILE_HEADER_LEN + INFO_HEADER_LEN
+        }
     }
 }
 
@@ -541,7 +540,12 @@ pub fn decode(
     format: PixelFormat,
 ) -> Result<BmpHeader, BmpError> {
     let header = parse_header(data, pitch, format)?;
-    let layout = decode_masks(data, header.dib_len, header.compression, header.bits_per_pixel)?;
+    let layout = decode_masks(
+        data,
+        header.dib_len,
+        header.compression,
+        header.bits_per_pixel,
+    )?;
 
     let required = pitch
         .checked_mul(header.height)
@@ -896,7 +900,9 @@ fn decode_row(context: &RowContext<'_>, source: &[u8], target: &mut [u8], format
         }
         32 => decode_row_32(context, source, target, format),
         // 1 / 4 / 8 位：按索引检索调色板。`bits` 已在 `parse_header` 白名单内。
-        bits => context.palette.decode_row(u32::from(bits), source, target, format),
+        bits => context
+            .palette
+            .decode_row(u32::from(bits), source, target, format),
     }
 }
 
@@ -921,7 +927,11 @@ fn store_color(target: &mut [u8], offset: usize, format: PixelFormat, color: Col
         pixel[b] = color.b;
         // `Xrgb8888` 的保留字节没有信息量：解码时恒为不透明，但写回时
         // 要保持与源数据一致（0），否则往返比对会失败。
-        pixel[a] = if format == PixelFormat::Xrgb8888 { 0 } else { color.a };
+        pixel[a] = if format == PixelFormat::Xrgb8888 {
+            0
+        } else {
+            color.a
+        };
         return;
     }
     format.write_color(&mut target[offset..end], &color);
@@ -956,12 +966,7 @@ fn decode_row_24(source: &[u8], target: &mut [u8], format: PixelFormat) {
 }
 
 /// 16 位 `BI_BITFIELDS`：按掩码取 {5,6,5}。
-fn decode_row_16(
-    context: &RowContext<'_>,
-    source: &[u8],
-    target: &mut [u8],
-    format: PixelFormat,
-) {
+fn decode_row_16(context: &RowContext<'_>, source: &[u8], target: &mut [u8], format: PixelFormat) {
     let bpp = format.bytes_per_pixel();
     let pixel_count = target.len() / bpp;
     let fields = match BitFields::from_masks(&context.masks) {
@@ -1006,12 +1011,7 @@ fn write_passthrough_565(
 }
 
 /// 32 位：`BI_BITFIELDS` 按掩码取通道；`BI_RGB` 已在 `parse_header` 拒绝。
-fn decode_row_32(
-    context: &RowContext<'_>,
-    source: &[u8],
-    target: &mut [u8],
-    format: PixelFormat,
-) {
+fn decode_row_32(context: &RowContext<'_>, source: &[u8], target: &mut [u8], format: PixelFormat) {
     let bpp = format.bytes_per_pixel();
     let pixel_count = target.len() / bpp;
     for (index, pixel) in source.chunks_exact(4).enumerate().take(pixel_count) {
@@ -1134,22 +1134,18 @@ fn put_u32(out: &mut [u8], offset: usize, value: u32) {
 }
 
 fn read_u16(data: &[u8], offset: usize) -> Result<u16, BmpError> {
-    let slot = data
-        .get(offset..offset + 2)
-        .ok_or(BmpError::Truncated {
-            need: offset + 2,
-            have: data.len(),
-        })?;
+    let slot = data.get(offset..offset + 2).ok_or(BmpError::Truncated {
+        need: offset + 2,
+        have: data.len(),
+    })?;
     Ok(u16::from_le_bytes([slot[0], slot[1]]))
 }
 
 fn read_u32(data: &[u8], offset: usize) -> Result<u32, BmpError> {
-    let slot = data
-        .get(offset..offset + 4)
-        .ok_or(BmpError::Truncated {
-            need: offset + 4,
-            have: data.len(),
-        })?;
+    let slot = data.get(offset..offset + 4).ok_or(BmpError::Truncated {
+        need: offset + 4,
+        have: data.len(),
+    })?;
     Ok(u32::from_le_bytes([slot[0], slot[1], slot[2], slot[3]]))
 }
 
@@ -1163,10 +1159,10 @@ mod tests {
     extern crate alloc;
 
     use super::{BmpHeader, decode, encode, encode_size};
+    use crate::color::PixelFormat;
     use crate::color::{BLACK, BLUE, Color, GREEN, RED, WHITE};
     use crate::error::BmpError;
     use crate::framebuffer::FramebufferInfo;
-    use crate::color::PixelFormat;
     use alloc::vec;
     use alloc::vec::Vec;
 
@@ -1222,13 +1218,15 @@ mod tests {
         }
 
         fn build(&self) -> Vec<u8> {
-            let dib_len = self.dib_len_override.unwrap_or(if self.v4_alpha.is_some() {
-                108
-            } else {
-                40
-            });
+            let dib_len =
+                self.dib_len_override
+                    .unwrap_or(if self.v4_alpha.is_some() { 108 } else { 40 });
             // `BITMAPV4HEADER` 的掩码在头内；固定 40 字节头才另附 12 字节区段。
-            let mask_bytes = if self.compression == 3 && dib_len == 40 { 12 } else { 0 };
+            let mask_bytes = if self.compression == 3 && dib_len == 40 {
+                12
+            } else {
+                0
+            };
             let palette_bytes = self.palette.len() * 4;
             let data_offset = 14 + dib_len + mask_bytes + palette_bytes;
             let image_size: usize = self.rows.iter().map(|row| row.len()).sum();
@@ -1258,13 +1256,15 @@ mod tests {
             if let Some(masks) = self.rgba_masks {
                 let base = 14 + 40;
                 for (index, mask) in masks.iter().enumerate() {
-                    out[base + index * 4..base + index * 4 + 4].copy_from_slice(&mask.to_le_bytes());
+                    out[base + index * 4..base + index * 4 + 4]
+                        .copy_from_slice(&mask.to_le_bytes());
                 }
             } else if let Some(alpha) = self.v4_alpha {
                 // bV4RedMask / GreenMask / BlueMask 紧随 biClrImportant 之后。
                 let base = 14 + 40;
                 for (index, mask) in self.masks.iter().enumerate() {
-                    out[base + index * 4..base + index * 4 + 4].copy_from_slice(&mask.to_le_bytes());
+                    out[base + index * 4..base + index * 4 + 4]
+                        .copy_from_slice(&mask.to_le_bytes());
                 }
                 out[base + 12..base + 16].copy_from_slice(&alpha.to_le_bytes());
             }
@@ -1333,7 +1333,11 @@ mod tests {
 
         let mut out = [0u8; 4];
         decode_ok(&file, &mut out, 4, PixelFormat::Rgba8888);
-        assert_eq!(out, [10, 20, 30, 255], "Rgba8888 布局是 [R, G, B, A]，源 BGR=[30, 20, 10] → R=10, G=20, B=30");
+        assert_eq!(
+            out,
+            [10, 20, 30, 255],
+            "Rgba8888 布局是 [R, G, B, A]，源 BGR=[30, 20, 10] → R=10, G=20, B=30"
+        );
     }
 
     // ———————————————————— 32 位 ————————————————————
@@ -1351,7 +1355,11 @@ mod tests {
         let mut out = [0u8; 4];
         decode_ok(&file, &mut out, 4, PixelFormat::Rgba8888);
         // 字 = 0x80302010 → B=0x10, G=0x20, R=0x30, A=0x80
-        assert_eq!(out, [0x30, 0x20, 0x10, 0x80], "字 = 0x80302010 → B=0x10, G=0x20, R=0x30, A=0x80");
+        assert_eq!(
+            out,
+            [0x30, 0x20, 0x10, 0x80],
+            "字 = 0x80302010 → B=0x10, G=0x20, R=0x30, A=0x80"
+        );
     }
 
     /// 同样的掩码但数据里 alpha 全 0：32 位格式的 alpha 原样往返（含半透明值与 0），
@@ -1367,7 +1375,10 @@ mod tests {
         let mut out = [0u8; 4];
         decode_ok(&file, &mut out, 4, PixelFormat::Rgba8888);
         // 32 位格式的 alpha 原样往返（含半透明值与 0），所以 Rgba8888 保持 0。
-        assert_eq!(out[3], 0, "全 0 的 alpha 掩码应视为未使用（32 位格式保持原样）");
+        assert_eq!(
+            out[3], 0,
+            "全 0 的 alpha 掩码应视为未使用（32 位格式保持原样）"
+        );
     }
 
     /// 32 位 `BI_BITFIELDS` 的 Rgba 掩码顺序（R 在低字节）。

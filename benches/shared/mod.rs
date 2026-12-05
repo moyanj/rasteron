@@ -204,9 +204,8 @@ impl PixFb {
         // 因为 `buffer` 与 `renderer` 同属本结构体、同生命周期，`renderer`
         // 不会被移出到 `buffer` 之外存活；且我们断言了切片长度满足
         // `Renderer::new` 的 `pitch × height` 前置条件。
-        let slice: &'static mut [u8] = unsafe {
-            core::slice::from_raw_parts_mut(buffer.as_ptr() as *mut u8, buffer.len())
-        };
+        let slice: &'static mut [u8] =
+            unsafe { core::slice::from_raw_parts_mut(buffer.as_ptr() as *mut u8, buffer.len()) };
         debug_assert!(slice.len() >= pitch * height, "bench: 帧缓冲切片过短");
         let renderer = Renderer::new(info, slice);
         Self { buffer, renderer }
@@ -236,11 +235,21 @@ impl PixFb {
             unsafe { core::slice::from_raw_parts_mut(front.as_ptr() as *mut u8, front.len()) };
         let back_slice: &'static mut [u8] =
             unsafe { core::slice::from_raw_parts_mut(back.as_ptr() as *mut u8, back.len()) };
-        debug_assert!(front_slice.len() >= info.buffer_size(), "bench: 前台切片过短");
-        debug_assert!(back_slice.len() >= info.buffer_size(), "bench: 后台切片过短");
+        debug_assert!(
+            front_slice.len() >= info.buffer_size(),
+            "bench: 前台切片过短"
+        );
+        debug_assert!(
+            back_slice.len() >= info.buffer_size(),
+            "bench: 后台切片过短"
+        );
 
         let renderer = Renderer::with_back_buffer(info, front_slice, back_slice);
-        DoubleFb { front, back, renderer }
+        DoubleFb {
+            front,
+            back,
+            renderer,
+        }
     }
 }
 
@@ -343,7 +352,11 @@ pub fn hard_mask(width: usize, height: usize) -> Vec<u8> {
             let dx = x as f32 + 0.5 - cx;
             let dy = y as f32 + 0.5 - cy;
             // 二值覆盖：不做边缘过渡，形状与抗锯齿版一致以便直接对比。
-            mask[y * width + x] = if dx * dx + dy * dy <= radius_sq { 255 } else { 0 };
+            mask[y * width + x] = if dx * dx + dy * dy <= radius_sq {
+                255
+            } else {
+                0
+            };
         }
     }
     mask
@@ -386,7 +399,11 @@ impl JitterReport {
             self.worst_ratio,
             self.outlier_fraction * 100.0,
             self.samples,
-            if self.is_reliable() { "可信" } else { "不可信（放宽参数或排除干扰后重跑）" }
+            if self.is_reliable() {
+                "可信"
+            } else {
+                "不可信（放宽参数或排除干扰后重跑）"
+            }
         )
     }
 }
@@ -406,13 +423,21 @@ pub fn jitter_probe(samples: usize) -> JitterReport {
 
     // 预热：让调频器进入工作频率，否则前几个样本会显著偏慢。
     for _ in 0..8 {
-        black_box(buffer.iter().fold(0u64, |acc, &byte| acc.wrapping_add(byte as u64)));
+        black_box(
+            buffer
+                .iter()
+                .fold(0u64, |acc, &byte| acc.wrapping_add(byte as u64)),
+        );
     }
 
     let mut timings = Vec::with_capacity(samples);
     for _ in 0..samples {
         let start = std::time::Instant::now();
-        black_box(buffer.iter().fold(0u64, |acc, &byte| acc.wrapping_add(byte as u64)));
+        black_box(
+            buffer
+                .iter()
+                .fold(0u64, |acc, &byte| acc.wrapping_add(byte as u64)),
+        );
         timings.push(start.elapsed().as_nanos() as f64);
     }
 

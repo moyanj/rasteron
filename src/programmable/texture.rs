@@ -774,10 +774,16 @@ mod tests {
     fn wrap_handles_limits_beyond_i32_without_wrapping() {
         let limit = i32::MAX as usize + 100;
         // 回绕值 = limit − 2^32 = 2147483747 − 4294967296 = −2147483549。
-        assert_eq!(limit as i32, -2147483549, "前提：`limit as i32` 确实回绕成负数");
+        assert_eq!(
+            limit as i32, -2147483549,
+            "前提：`limit as i32` 确实回绕成负数"
+        );
 
         // Clamp：上界是 limit - 1，必须原样保留。
-        assert_eq!(Texture2D::wrap(i32::MAX, limit, WrapMode::Clamp), i32::MAX as usize);
+        assert_eq!(
+            Texture2D::wrap(i32::MAX, limit, WrapMode::Clamp),
+            i32::MAX as usize
+        );
         assert_eq!(
             Texture2D::wrap(i32::MIN, limit, WrapMode::Clamp),
             0,
@@ -785,7 +791,10 @@ mod tests {
         );
 
         // Repeat：模数是 limit 本身，非负且大于任何可达坐标。
-        assert_eq!(Texture2D::wrap(i32::MAX, limit, WrapMode::Repeat), i32::MAX as usize);
+        assert_eq!(
+            Texture2D::wrap(i32::MAX, limit, WrapMode::Repeat),
+            i32::MAX as usize
+        );
         assert_eq!(
             Texture2D::wrap(-1, limit, WrapMode::Repeat),
             limit - 1,
@@ -1129,7 +1138,14 @@ mod tests {
 
         let source = [0u8; 16];
         let mut destination = [0u8; 16];
-        Texture2D::from_rows(1, height, row_stride, &source, PixelFormat::Rgba8888, &mut destination);
+        Texture2D::from_rows(
+            1,
+            height,
+            row_stride,
+            &source,
+            PixelFormat::Rgba8888,
+            &mut destination,
+        );
     }
 
     // ——————————————————————— 取整助手 ———————————————————————

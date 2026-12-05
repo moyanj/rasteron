@@ -18,8 +18,8 @@ mod shared;
 use core::hint::black_box;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group};
-use rasteron::color::{Color, PixelFormat};
 use rasteron::angle::{Angle, Wedge};
+use rasteron::color::{Color, PixelFormat};
 
 use shared::criterion_config;
 
@@ -36,7 +36,8 @@ fn bench_color_construct(c: &mut Criterion) {
 
     group.bench_function("with_alpha", |b| {
         b.iter(|| {
-            let color = Color::with_alpha(black_box(12), black_box(200), black_box(77), black_box(128));
+            let color =
+                Color::with_alpha(black_box(12), black_box(200), black_box(77), black_box(128));
             black_box(color);
         });
     });
@@ -165,18 +166,26 @@ fn bench_color_codec(c: &mut Criterion) {
         PixelFormat::Xrgb8888,
         PixelFormat::Rgb565,
     ] {
-        group.bench_with_input(BenchmarkId::new("to_bytes", format!("{format:?}")), &format, |b, _| {
-            b.iter(|| {
-                black_box(black_box(&color).to_bytes(black_box(format)));
-            });
-        });
+        group.bench_with_input(
+            BenchmarkId::new("to_bytes", format!("{format:?}")),
+            &format,
+            |b, _| {
+                b.iter(|| {
+                    black_box(black_box(&color).to_bytes(black_box(format)));
+                });
+            },
+        );
 
         let encoded = color.to_bytes(format);
-        group.bench_with_input(BenchmarkId::new("from_bytes", format!("{format:?}")), &format, |b, _| {
-            b.iter(|| {
-                black_box(Color::from_bytes(black_box(format), black_box(&encoded)));
-            });
-        });
+        group.bench_with_input(
+            BenchmarkId::new("from_bytes", format!("{format:?}")),
+            &format,
+            |b, _| {
+                b.iter(|| {
+                    black_box(Color::from_bytes(black_box(format), black_box(&encoded)));
+                });
+            },
+        );
 
         // 直接经格式的权威入口编解码（`to_bytes` / `from_bytes` 内部即转发到它们）。
         let mut dst = [0u8; 4];
@@ -215,24 +224,32 @@ fn bench_format_metadata(c: &mut Criterion) {
     // 吸收，故本组只作为「若不缓存会付出多少」的参照值——取两个格式即可，
     // 穷举 8 种只是把同一个常量折叠结果测 8 遍。
     for format in [PixelFormat::Rgba8888, PixelFormat::Rgb565] {
-        group.bench_with_input(BenchmarkId::new("shifts", format!("{format:?}")), &format, |b, _| {
-            b.iter(|| {
-                let format = black_box(format);
-                black_box((
-                    format.red_shift(),
-                    format.green_shift(),
-                    format.blue_shift(),
-                    format.alpha_shift(),
-                ));
-            });
-        });
+        group.bench_with_input(
+            BenchmarkId::new("shifts", format!("{format:?}")),
+            &format,
+            |b, _| {
+                b.iter(|| {
+                    let format = black_box(format);
+                    black_box((
+                        format.red_shift(),
+                        format.green_shift(),
+                        format.blue_shift(),
+                        format.alpha_shift(),
+                    ));
+                });
+            },
+        );
 
-        group.bench_with_input(BenchmarkId::new("sizes", format!("{format:?}")), &format, |b, _| {
-            b.iter(|| {
-                let format = black_box(format);
-                black_box((format.bytes_per_pixel(), format.bits_per_pixel()));
-            });
-        });
+        group.bench_with_input(
+            BenchmarkId::new("sizes", format!("{format:?}")),
+            &format,
+            |b, _| {
+                b.iter(|| {
+                    let format = black_box(format);
+                    black_box((format.bytes_per_pixel(), format.bits_per_pixel()));
+                });
+            },
+        );
     }
 
     group.finish();
@@ -287,7 +304,9 @@ fn bench_angle_construct(c: &mut Criterion) {
 fn bench_angle_trig(c: &mut Criterion) {
     let mut group = c.benchmark_group("angle_trig");
     // 一整圈的 4096 个采样角度，步进覆盖所有象限。
-    let angles: Vec<Angle> = (0..4096u32).map(|i| Angle::from_raw(i * (1 << 20))).collect();
+    let angles: Vec<Angle> = (0..4096u32)
+        .map(|i| Angle::from_raw(i * (1 << 20)))
+        .collect();
 
     group.throughput(Throughput::Elements(angles.len() as u64));
 
@@ -378,7 +397,10 @@ fn bench_wedge_construct(c: &mut Criterion) {
 
     group.bench_function("new_and_is_full", |b| {
         b.iter(|| {
-            let wedge = Wedge::new(black_box(Angle::from_degrees(30)), black_box(Angle::from_degrees(120)));
+            let wedge = Wedge::new(
+                black_box(Angle::from_degrees(30)),
+                black_box(Angle::from_degrees(120)),
+            );
             black_box(wedge.is_full());
         });
     });

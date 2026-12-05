@@ -34,7 +34,7 @@ use rasteron::programmable::{
 };
 
 use shared::{
-    CORE_FORMATS, OPAQUE, SIZE_HD, SIZE_SD, TRANSLUCENT, criterion_config, gradient_texture, PixFb,
+    CORE_FORMATS, OPAQUE, PixFb, SIZE_HD, SIZE_SD, TRANSLUCENT, criterion_config, gradient_texture,
 };
 
 /// 覆盖全部五种 [`BlendMode`] 的取值表。
@@ -85,10 +85,22 @@ impl FragmentShader for DiscardHalfFs {
 /// 构造一张铺满整屏、覆盖全屏的三角形扇（两个三角形组成的四边形）。
 fn full_screen_quad() -> [Vertex2D<Color>; 4] {
     [
-        Vertex2D { position: [0.0, 0.0], varying: Color::new(255, 0, 0) },
-        Vertex2D { position: [1.0, 0.0], varying: Color::new(0, 255, 0) },
-        Vertex2D { position: [1.0, 1.0], varying: Color::new(0, 0, 255) },
-        Vertex2D { position: [0.0, 1.0], varying: Color::new(255, 255, 0) },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: Color::new(255, 0, 0),
+        },
+        Vertex2D {
+            position: [1.0, 0.0],
+            varying: Color::new(0, 255, 0),
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: Color::new(0, 0, 255),
+        },
+        Vertex2D {
+            position: [0.0, 1.0],
+            varying: Color::new(255, 255, 0),
+        },
     ]
 }
 
@@ -115,8 +127,14 @@ fn line_list(count: usize) -> Vec<Vertex2D<()>> {
         let hash_b = (i.wrapping_mul(40_503)) % 1024;
         let hash_c = (i.wrapping_mul(22_695_477)) % 1024;
         let hash_d = (i.wrapping_mul(1_103_515_245)) % 1024;
-        vertices.push(Vertex2D { position: [hash_a as f32 / 1024.0, hash_b as f32 / 1024.0], varying: () });
-        vertices.push(Vertex2D { position: [hash_c as f32 / 1024.0, hash_d as f32 / 1024.0], varying: () });
+        vertices.push(Vertex2D {
+            position: [hash_a as f32 / 1024.0, hash_b as f32 / 1024.0],
+            varying: (),
+        });
+        vertices.push(Vertex2D {
+            position: [hash_c as f32 / 1024.0, hash_d as f32 / 1024.0],
+            varying: (),
+        });
     }
     vertices
 }
@@ -195,8 +213,14 @@ fn bench_draw_arrays_short_lines(c: &mut Criterion) {
         let x = ((i.wrapping_mul(2_654_435_761)) % 1000) as f32 / 1000.0;
         let y = ((i.wrapping_mul(40_503)) % 1000) as f32 / 1000.0;
         // 端点偏移一个亚像素量级：必然多次映射到同一整数像素。
-        vertices.push(Vertex2D { position: [x, y], varying: () });
-        vertices.push(Vertex2D { position: [x + 0.0003, y + 0.0002], varying: () });
+        vertices.push(Vertex2D {
+            position: [x, y],
+            varying: (),
+        });
+        vertices.push(Vertex2D {
+            position: [x + 0.0003, y + 0.0002],
+            varying: (),
+        });
     }
 
     let pipeline = Pipeline::new(
@@ -216,7 +240,10 @@ fn bench_draw_arrays_short_lines(c: &mut Criterion) {
 
     // 对照组：同样数量但端点完全重合的退化线段，应在参数域裁剪处直接返回。
     let degenerate: Vec<Vertex2D<()>> = (0..4_096)
-        .map(|i| Vertex2D { position: [((i % 100) as f32) / 100.0, 0.5], varying: () })
+        .map(|i| Vertex2D {
+            position: [((i % 100) as f32) / 100.0, 0.5],
+            varying: (),
+        })
         .collect();
     group.bench_function("2048_zero_length_lines", |b| {
         b.iter(|| {
@@ -241,12 +268,30 @@ fn bench_draw_arrays_triangles(c: &mut Criterion) {
         let viewport = Viewport::new(0, 0, width, height);
         // 两个三角形拼成整屏四边形。
         let vertices = [
-            Vertex2D { position: [0.0, 0.0], varying: () },
-            Vertex2D { position: [1.0, 0.0], varying: () },
-            Vertex2D { position: [1.0, 1.0], varying: () },
-            Vertex2D { position: [0.0, 0.0], varying: () },
-            Vertex2D { position: [1.0, 1.0], varying: () },
-            Vertex2D { position: [0.0, 1.0], varying: () },
+            Vertex2D {
+                position: [0.0, 0.0],
+                varying: (),
+            },
+            Vertex2D {
+                position: [1.0, 0.0],
+                varying: (),
+            },
+            Vertex2D {
+                position: [1.0, 1.0],
+                varying: (),
+            },
+            Vertex2D {
+                position: [0.0, 0.0],
+                varying: (),
+            },
+            Vertex2D {
+                position: [1.0, 1.0],
+                varying: (),
+            },
+            Vertex2D {
+                position: [0.0, 1.0],
+                varying: (),
+            },
         ];
         group.throughput(Throughput::Elements((width * height) as u64));
 
@@ -281,18 +326,40 @@ fn bench_blend_modes(c: &mut Criterion) {
     let mut fb = PixFb::new(width, height, PixelFormat::Rgba8888);
     let viewport = Viewport::new(0, 0, width, height);
     let vertices = [
-        Vertex2D { position: [0.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 1.0], varying: () },
-        Vertex2D { position: [0.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 1.0], varying: () },
-        Vertex2D { position: [0.0, 1.0], varying: () },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [0.0, 1.0],
+            varying: (),
+        },
     ];
     group.throughput(Throughput::Elements((width * height) as u64));
 
     for (label, blend) in BLEND_MODES {
         for (alpha_label, color) in [("opaque", OPAQUE), ("alpha", TRANSLUCENT)] {
-            let state = PipelineState { blend, scissor: None, viewport };
+            let state = PipelineState {
+                blend,
+                scissor: None,
+                viewport,
+            };
             let pipeline = Pipeline::new(Passthrough2D::<()>::new(), SolidFs::new(color), state);
             let id = format!("{label}_{alpha_label}");
             group.bench_with_input(BenchmarkId::from_parameter(&id), &id, |b, _| {
@@ -316,12 +383,30 @@ fn bench_blend_modes_formats(c: &mut Criterion) {
     let mut group = c.benchmark_group("blend_modes_formats");
     let (width, height) = SIZE_SD;
     let vertices = [
-        Vertex2D { position: [0.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 1.0], varying: () },
-        Vertex2D { position: [0.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 1.0], varying: () },
-        Vertex2D { position: [0.0, 1.0], varying: () },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [0.0, 1.0],
+            varying: (),
+        },
     ];
     group.throughput(Throughput::Elements((width * height) as u64));
 
@@ -333,13 +418,17 @@ fn bench_blend_modes_formats(c: &mut Criterion) {
             SolidFs::new(TRANSLUCENT),
             PipelineState::alpha_blend(viewport),
         );
-        group.bench_with_input(BenchmarkId::from_parameter(format!("{format:?}")), &format, |b, _| {
-            b.iter(|| {
-                fb.renderer
-                    .draw_arrays(PrimitiveType::Triangles, black_box(&vertices), &pipeline)
-                    .unwrap();
-            });
-        });
+        group.bench_with_input(
+            BenchmarkId::from_parameter(format!("{format:?}")),
+            &format,
+            |b, _| {
+                b.iter(|| {
+                    fb.renderer
+                        .draw_arrays(PrimitiveType::Triangles, black_box(&vertices), &pipeline)
+                        .unwrap();
+                });
+            },
+        );
     }
 
     group.finish();
@@ -355,13 +444,25 @@ fn bench_varying_types(c: &mut Criterion) {
     let viewport = Viewport::new(0, 0, width, height);
     group.throughput(Throughput::Elements((width * height) as u64));
 
-    let positions = [[0.0f32, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+    let positions = [
+        [0.0f32, 0.0],
+        [1.0, 0.0],
+        [1.0, 1.0],
+        [0.0, 0.0],
+        [1.0, 1.0],
+        [0.0, 1.0],
+    ];
 
     // 零属性：`SolidFs` 的 Varying = ()。
     {
         let mut fb = PixFb::new(width, height, PixelFormat::Rgba8888);
-        let vertices: Vec<Vertex2D<()>> =
-            positions.iter().map(|&position| Vertex2D { position, varying: () }).collect();
+        let vertices: Vec<Vertex2D<()>> = positions
+            .iter()
+            .map(|&position| Vertex2D {
+                position,
+                varying: (),
+            })
+            .collect();
         let pipeline = Pipeline::new(
             Passthrough2D::<()>::new(),
             SolidFs::new(OPAQUE),
@@ -398,7 +499,14 @@ fn bench_varying_types(c: &mut Criterion) {
     // Vec2 varying：两分量插值（纹理 UV 的典型形态）。
     {
         let mut fb = PixFb::new(width, height, PixelFormat::Rgba8888);
-        let uv = [[0.0f32, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+        let uv = [
+            [0.0f32, 0.0],
+            [1.0, 0.0],
+            [1.0, 1.0],
+            [0.0, 0.0],
+            [1.0, 1.0],
+            [0.0, 1.0],
+        ];
         let vertices: Vec<Vertex2D<Vec2>> = positions
             .iter()
             .zip(uv)
@@ -415,8 +523,11 @@ fn bench_varying_types(c: &mut Criterion) {
                 FragmentOutput::Color(Color::with_alpha(u, v, 128, 255))
             }
         }
-        let pipeline =
-            Pipeline::new(Passthrough2D::<Vec2>::new(), UvFs, PipelineState::alpha_blend(viewport));
+        let pipeline = Pipeline::new(
+            Passthrough2D::<Vec2>::new(),
+            UvFs,
+            PipelineState::alpha_blend(viewport),
+        );
         group.bench_function("vec2", |b| {
             b.iter(|| {
                 fb.renderer
@@ -431,7 +542,10 @@ fn bench_varying_types(c: &mut Criterion) {
         let mut fb = PixFb::new(width, height, PixelFormat::Rgba8888);
         let vertices: Vec<Vertex2D<Flat<Color>>> = positions
             .iter()
-            .map(|&position| Vertex2D { position, varying: Flat(OPAQUE) })
+            .map(|&position| Vertex2D {
+                position,
+                varying: Flat(OPAQUE),
+            })
             .collect();
 
         #[derive(Debug, Clone, Copy)]
@@ -529,7 +643,11 @@ fn bench_viewport_scissor(c: &mut Criterion) {
         group.bench_with_input(BenchmarkId::from_parameter(label), &label, |b, _| {
             b.iter(|| {
                 fb.renderer
-                    .draw_arrays(PrimitiveType::Triangles, black_box(&vertices), &pipeline_local)
+                    .draw_arrays(
+                        PrimitiveType::Triangles,
+                        black_box(&vertices),
+                        &pipeline_local,
+                    )
                     .unwrap();
             });
         });
@@ -547,7 +665,11 @@ fn bench_viewport_scissor(c: &mut Criterion) {
         group.bench_with_input(BenchmarkId::from_parameter(label), &label, |b, _| {
             b.iter(|| {
                 fb.renderer
-                    .draw_arrays(PrimitiveType::Triangles, black_box(&vertices), &pipeline_local)
+                    .draw_arrays(
+                        PrimitiveType::Triangles,
+                        black_box(&vertices),
+                        &pipeline_local,
+                    )
                     .unwrap();
             });
         });
@@ -681,12 +803,30 @@ fn bench_builtin_shaders(c: &mut Criterion) {
     group.throughput(Throughput::Elements((width * height) as u64));
 
     let vertices = [
-        Vertex2D { position: [0.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 1.0], varying: () },
-        Vertex2D { position: [0.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 1.0], varying: () },
-        Vertex2D { position: [0.0, 1.0], varying: () },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [0.0, 1.0],
+            varying: (),
+        },
     ];
 
     let solid = Pipeline::new(
@@ -814,7 +954,11 @@ fn bench_texture_sample_degenerate(c: &mut Criterion) {
     let texture = Texture2D::new(8, 8, &texels, PixelFormat::Rgba8888);
     group.bench_function("nan_uv", |b| {
         b.iter(|| {
-            black_box(black_box(&texture).sample([f32::NAN, 0.5], FilterMode::Nearest, WrapMode::Clamp));
+            black_box(black_box(&texture).sample(
+                [f32::NAN, 0.5],
+                FilterMode::Nearest,
+                WrapMode::Clamp,
+            ));
         });
     });
     group.bench_function("infinite_uv", |b| {
@@ -845,7 +989,10 @@ fn bench_texture_draw(c: &mut Criterion) {
         let texels = gradient_texture(side, side);
         let texture = Texture2D::new(side, side, &texels, PixelFormat::Rgba8888);
 
-        for (label, filter) in [("nearest", FilterMode::Nearest), ("bilinear", FilterMode::Bilinear)] {
+        for (label, filter) in [
+            ("nearest", FilterMode::Nearest),
+            ("bilinear", FilterMode::Bilinear),
+        ] {
             let pipeline = Pipeline::new(
                 Passthrough2D::<Vec2>::new(),
                 TextureFs::new(texture, filter, WrapMode::Clamp),
@@ -853,12 +1000,30 @@ fn bench_texture_draw(c: &mut Criterion) {
             );
             // UV 覆盖整张纹理；`position` 覆盖整屏。
             let vertices = [
-                Vertex2D { position: [0.0, 0.0], varying: [0.0, 0.0] },
-                Vertex2D { position: [1.0, 0.0], varying: [1.0, 0.0] },
-                Vertex2D { position: [1.0, 1.0], varying: [1.0, 1.0] },
-                Vertex2D { position: [0.0, 0.0], varying: [0.0, 0.0] },
-                Vertex2D { position: [1.0, 1.0], varying: [1.0, 1.0] },
-                Vertex2D { position: [0.0, 1.0], varying: [0.0, 1.0] },
+                Vertex2D {
+                    position: [0.0, 0.0],
+                    varying: [0.0, 0.0],
+                },
+                Vertex2D {
+                    position: [1.0, 0.0],
+                    varying: [1.0, 0.0],
+                },
+                Vertex2D {
+                    position: [1.0, 1.0],
+                    varying: [1.0, 1.0],
+                },
+                Vertex2D {
+                    position: [0.0, 0.0],
+                    varying: [0.0, 0.0],
+                },
+                Vertex2D {
+                    position: [1.0, 1.0],
+                    varying: [1.0, 1.0],
+                },
+                Vertex2D {
+                    position: [0.0, 1.0],
+                    varying: [0.0, 1.0],
+                },
             ];
 
             let id = format!("tex{side}_{label}");
@@ -915,8 +1080,17 @@ fn bench_frame_mixed(c: &mut Criterion) {
                 );
             }
             // 3. 固定功能：几个填充图元
-            fb.renderer.fill_circle(rasteron::Pixel::new(400, 300), 160, Color::with_alpha(200, 60, 40, 200));
-            fb.renderer.fill_rect(rasteron::Pixel::new(900, 200), 400, 300, Color::with_alpha(40, 120, 200, 180));
+            fb.renderer.fill_circle(
+                rasteron::Pixel::new(400, 300),
+                160,
+                Color::with_alpha(200, 60, 40, 200),
+            );
+            fb.renderer.fill_rect(
+                rasteron::Pixel::new(900, 200),
+                400,
+                300,
+                Color::with_alpha(40, 120, 200, 180),
+            );
             fb.renderer.fill_arc(
                 rasteron::Pixel::new(1400, 700),
                 220,
@@ -940,9 +1114,18 @@ fn bench_frame_mixed(c: &mut Criterion) {
             for i in 0..100usize {
                 let base_x = ((i * 191) % 1000) as f32 / 1000.0;
                 let base_y = ((i * 313) % 1000) as f32 / 1000.0;
-                vertices.push(Vertex2D { position: [base_x, base_y], varying: [0.0, 0.0] });
-                vertices.push(Vertex2D { position: [base_x + 0.05, base_y], varying: [1.0, 0.0] });
-                vertices.push(Vertex2D { position: [base_x + 0.025, base_y + 0.05], varying: [0.5, 1.0] });
+                vertices.push(Vertex2D {
+                    position: [base_x, base_y],
+                    varying: [0.0, 0.0],
+                });
+                vertices.push(Vertex2D {
+                    position: [base_x + 0.05, base_y],
+                    varying: [1.0, 0.0],
+                });
+                vertices.push(Vertex2D {
+                    position: [base_x + 0.025, base_y + 0.05],
+                    varying: [0.5, 1.0],
+                });
             }
             fb.renderer
                 .draw_arrays(PrimitiveType::Triangles, &vertices, &pipeline)

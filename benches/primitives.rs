@@ -21,8 +21,8 @@ use rasteron::color::{Color, PixelFormat};
 use rasteron::{Angle, Pixel};
 
 use shared::{
-    CORE_FORMATS, OPAQUE, SIZE_HD, SIZE_SD, TRANSLUCENT, antialiased_mask, criterion_config,
-    gradient_texture, hard_mask, PixFb,
+    CORE_FORMATS, OPAQUE, PixFb, SIZE_HD, SIZE_SD, TRANSLUCENT, antialiased_mask, criterion_config,
+    gradient_texture, hard_mask,
 };
 
 /// 采样几何：一组覆盖「水平/垂直/对角/陡峭」四种斜率的线段。
@@ -37,17 +37,38 @@ fn bench_draw_line(c: &mut Criterion) {
     let mut fb = PixFb::new(SIZE_SD.0, SIZE_SD.1, PixelFormat::Rgba8888);
 
     for (label, from, to) in [
-        ("horizontal", Pixel::new(40, 200), Pixel::new(40 + LINE_SPAN, 200)),
-        ("vertical", Pixel::new(200, 40), Pixel::new(200, 40 + LINE_SPAN)),
-        ("diagonal", Pixel::new(40, 40), Pixel::new(40 + LINE_SPAN, 40 + LINE_SPAN)),
-        ("shallow", Pixel::new(40, 100), Pixel::new(40 + LINE_SPAN, 140)),
-        ("steep", Pixel::new(100, 40), Pixel::new(140, 40 + LINE_SPAN)),
+        (
+            "horizontal",
+            Pixel::new(40, 200),
+            Pixel::new(40 + LINE_SPAN, 200),
+        ),
+        (
+            "vertical",
+            Pixel::new(200, 40),
+            Pixel::new(200, 40 + LINE_SPAN),
+        ),
+        (
+            "diagonal",
+            Pixel::new(40, 40),
+            Pixel::new(40 + LINE_SPAN, 40 + LINE_SPAN),
+        ),
+        (
+            "shallow",
+            Pixel::new(40, 100),
+            Pixel::new(40 + LINE_SPAN, 140),
+        ),
+        (
+            "steep",
+            Pixel::new(100, 40),
+            Pixel::new(140, 40 + LINE_SPAN),
+        ),
     ] {
         for (alpha_label, color) in [("opaque", OPAQUE), ("alpha", TRANSLUCENT)] {
             let id = format!("{label}_{alpha_label}_{LINE_SPAN}px");
             group.bench_with_input(BenchmarkId::from_parameter(&id), &id, |b, _| {
                 b.iter(|| {
-                    fb.renderer.draw_line(black_box(from), black_box(to), &color);
+                    fb.renderer
+                        .draw_line(black_box(from), black_box(to), &color);
                 });
             });
         }
@@ -65,17 +86,34 @@ fn bench_draw_line_clipped(c: &mut Criterion) {
     let mut fb = PixFb::new(SIZE_SD.0, SIZE_SD.1, PixelFormat::Rgba8888);
 
     let cases = [
-        ("fully_outside_right", Pixel::new(10_000, 10), Pixel::new(20_000, 400)),
-        ("fully_outside_bottom", Pixel::new(10, 10_000), Pixel::new(400, 20_000)),
-        ("straddling_right", Pixel::new(600, 10), Pixel::new(5_000, 400)),
-        ("straddling_corner", Pixel::new(600, 400), Pixel::new(5_000, 9_000)),
+        (
+            "fully_outside_right",
+            Pixel::new(10_000, 10),
+            Pixel::new(20_000, 400),
+        ),
+        (
+            "fully_outside_bottom",
+            Pixel::new(10, 10_000),
+            Pixel::new(400, 20_000),
+        ),
+        (
+            "straddling_right",
+            Pixel::new(600, 10),
+            Pixel::new(5_000, 400),
+        ),
+        (
+            "straddling_corner",
+            Pixel::new(600, 400),
+            Pixel::new(5_000, 9_000),
+        ),
         ("fully_inside", Pixel::new(10, 10), Pixel::new(600, 400)),
     ];
 
     for (label, from, to) in cases {
         group.bench_with_input(BenchmarkId::from_parameter(label), &label, |b, _| {
             b.iter(|| {
-                fb.renderer.draw_line(black_box(from), black_box(to), &OPAQUE);
+                fb.renderer
+                    .draw_line(black_box(from), black_box(to), &OPAQUE);
             });
         });
     }
@@ -96,7 +134,8 @@ fn bench_draw_triangle(c: &mut Criterion) {
             let id = format!("side{side}_{alpha_label}");
             group.bench_with_input(BenchmarkId::from_parameter(&id), &id, |b, _| {
                 b.iter(|| {
-                    fb.renderer.draw_triangle(black_box(p1), black_box(p2), black_box(p3), &color);
+                    fb.renderer
+                        .draw_triangle(black_box(p1), black_box(p2), black_box(p3), &color);
                 });
             });
         }
@@ -127,7 +166,8 @@ fn bench_fill_triangle(c: &mut Criterion) {
             let id = format!("side{side}_{alpha_label}");
             group.bench_with_input(BenchmarkId::from_parameter(&id), &id, |b, _| {
                 b.iter(|| {
-                    fb.renderer.fill_triangle(black_box(p1), black_box(p2), black_box(p3), &color);
+                    fb.renderer
+                        .fill_triangle(black_box(p1), black_box(p2), black_box(p3), &color);
                 });
             });
         }
@@ -213,9 +253,11 @@ fn bench_rect(c: &mut Criterion) {
                 b.iter(|| {
                     let top_left = black_box(Pixel::new(10, 10));
                     if kind == "draw" {
-                        fb.renderer.draw_rect(top_left, black_box(side), black_box(side), &color);
+                        fb.renderer
+                            .draw_rect(top_left, black_box(side), black_box(side), &color);
                     } else {
-                        fb.renderer.fill_rect(top_left, black_box(side), black_box(side), color);
+                        fb.renderer
+                            .fill_rect(top_left, black_box(side), black_box(side), color);
                     }
                 });
             });
@@ -235,8 +277,12 @@ fn bench_fill_rect_clipped(c: &mut Criterion) {
 
     group.bench_function("fully_outside", |b| {
         b.iter(|| {
-            fb.renderer
-                .fill_rect(black_box(Pixel::new(5_000, 5_000)), black_box(100), black_box(100), OPAQUE);
+            fb.renderer.fill_rect(
+                black_box(Pixel::new(5_000, 5_000)),
+                black_box(100),
+                black_box(100),
+                OPAQUE,
+            );
         });
     });
 
@@ -263,10 +309,9 @@ fn bench_circle(c: &mut Criterion) {
     let mut fb = PixFb::new(SIZE_SD.0, SIZE_SD.1, PixelFormat::Rgba8888);
 
     for radius in [8usize, 64, 200] {
-        for (kind, alpha_label, color) in [
-            ("draw", "opaque", OPAQUE),
-            ("fill", "alpha", TRANSLUCENT),
-        ] {
+        for (kind, alpha_label, color) in
+            [("draw", "opaque", OPAQUE), ("fill", "alpha", TRANSLUCENT)]
+        {
             // 描边覆盖约一周像素（2πr），填充覆盖圆面积（πr²）。
             // 分别标注才能让两者的吞吐数字互相可比。
             let elements = if kind == "draw" {
@@ -293,8 +338,11 @@ fn bench_circle(c: &mut Criterion) {
     // 半径钳制：半径远大于帧缓冲时迭代量应被钳为 O(height)。
     group.bench_function("fill_radius_clamped", |b| {
         b.iter(|| {
-            fb.renderer
-                .fill_circle(black_box(Pixel::new(320, 240)), black_box(usize::MAX / 4), OPAQUE);
+            fb.renderer.fill_circle(
+                black_box(Pixel::new(320, 240)),
+                black_box(usize::MAX / 4),
+                OPAQUE,
+            );
         });
     });
 
@@ -323,9 +371,11 @@ fn bench_arc(c: &mut Criterion) {
                 b.iter(|| {
                     let center = black_box(center);
                     if kind == "draw" {
-                        fb.renderer.draw_arc(center, black_box(radius), start, end, &color);
+                        fb.renderer
+                            .draw_arc(center, black_box(radius), start, end, &color);
                     } else {
-                        fb.renderer.fill_arc(center, black_box(radius), start, end, color);
+                        fb.renderer
+                            .fill_arc(center, black_box(radius), start, end, color);
                     }
                 });
             });
@@ -432,18 +482,22 @@ fn bench_blit_mask_formats(c: &mut Criterion) {
 
     for format in CORE_FORMATS {
         let mut fb = PixFb::new(SIZE_HD.0, SIZE_HD.1, format);
-        group.bench_with_input(BenchmarkId::from_parameter(format!("{format:?}")), &format, |b, _| {
-            b.iter(|| {
-                fb.renderer.blit_mask(
-                    black_box(Pixel::new(0, 0)),
-                    black_box(side),
-                    black_box(side),
-                    black_box(&mask),
-                    black_box(side),
-                    OPAQUE,
-                );
-            });
-        });
+        group.bench_with_input(
+            BenchmarkId::from_parameter(format!("{format:?}")),
+            &format,
+            |b, _| {
+                b.iter(|| {
+                    fb.renderer.blit_mask(
+                        black_box(Pixel::new(0, 0)),
+                        black_box(side),
+                        black_box(side),
+                        black_box(&mask),
+                        black_box(side),
+                        OPAQUE,
+                    );
+                });
+            },
+        );
     }
 
     group.finish();
@@ -463,7 +517,11 @@ fn bench_fill_blend_matrix(c: &mut Criterion) {
     let (fb_w, fb_h) = SIZE_SD;
     group.throughput(Throughput::Elements((fb_w * fb_h) as u64));
 
-    for format in [PixelFormat::Rgba8888, PixelFormat::Bgr24, PixelFormat::Rgb565] {
+    for format in [
+        PixelFormat::Rgba8888,
+        PixelFormat::Bgr24,
+        PixelFormat::Rgb565,
+    ] {
         let mut fb = PixFb::new(fb_w, fb_h, format);
         for (alpha_label, color) in [
             ("a0", Color::with_alpha(200, 100, 50, 0)),

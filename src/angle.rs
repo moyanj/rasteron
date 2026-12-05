@@ -440,7 +440,11 @@ mod tests {
     #[test]
     fn degrees_round_trips_exactly_for_integer_degrees() {
         for deg in 0..360u32 {
-            assert_eq!(Angle::from_degrees(deg).degrees(), deg, "整数度往返失败: {deg}");
+            assert_eq!(
+                Angle::from_degrees(deg).degrees(),
+                deg,
+                "整数度往返失败: {deg}"
+            );
         }
     }
 
@@ -613,11 +617,7 @@ mod tests {
             let angle = Angle::from_raw(raw);
             let neg = Angle::ZERO - angle;
             assert_eq!(neg.raw(), 0u32.wrapping_sub(raw));
-            assert_eq!(
-                neg.sin(),
-                -angle.sin(),
-                "sin 反对称失败于 raw={raw}"
-            );
+            assert_eq!(neg.sin(), -angle.sin(), "sin 反对称失败于 raw={raw}");
             raw = raw.wrapping_add(GRID_STEP);
         }
     }
@@ -698,7 +698,11 @@ mod tests {
             (3 * QUARTER, (-scale, 0)),
         ];
         for (base, expected) in expectations {
-            assert_eq!(Angle::from_raw(base).sin_cos(), expected, "象限端点 raw={base}");
+            assert_eq!(
+                Angle::from_raw(base).sin_cos(),
+                expected,
+                "象限端点 raw={base}"
+            );
         }
     }
 
@@ -816,7 +820,11 @@ mod tests {
                 left_up.contains(dx, dy),
                 up_right.contains(dx, dy),
             ];
-            assert_eq!(hits.iter().filter(|hit| **hit).count(), 1, "象限 ({dx}, {dy}) 命中数异常");
+            assert_eq!(
+                hits.iter().filter(|hit| **hit).count(),
+                1,
+                "象限 ({dx}, {dy}) 命中数异常"
+            );
         }
     }
 
@@ -840,10 +848,7 @@ mod tests {
             }
             // 远离边界的方向恒在界外。
             for (dx, dy) in [(-1000i64, 1000i64), (-1000, -1000), (1000, -1000)] {
-                assert!(
-                    !wedge.contains(dx, dy),
-                    "反向象限误判为界内，跨度 {span}°"
-                );
+                assert!(!wedge.contains(dx, dy), "反向象限误判为界内，跨度 {span}°");
             }
         }
     }
@@ -865,7 +870,11 @@ mod tests {
         fn reference_degrees(dx: i64, dy: i64) -> f32 {
             let radians = (dy as f32).atan2(dx as f32);
             let degrees = radians * 180.0 / core::f32::consts::PI;
-            if degrees < 0.0 { degrees + 360.0 } else { degrees }
+            if degrees < 0.0 {
+                degrees + 360.0
+            } else {
+                degrees
+            }
         }
 
         for span_deg in [10u32, 45, 90, 180, 270] {
@@ -901,8 +910,8 @@ mod tests {
     fn minor_wedge_rejects_points_outside_a_small_span() {
         // 极窄跨度：1° 楔形只含极靠近 0° 的方向。
         let wedge = Wedge::new(Angle::from_degrees(44), Angle::from_degrees(46));
-        assert!(wedge.contains(4096, 4096));   // 45°
-        assert!(!wedge.contains(0, 4096));      // 90°
-        assert!(!wedge.contains(4096, 0));      // 0°
+        assert!(wedge.contains(4096, 4096)); // 45°
+        assert!(!wedge.contains(0, 4096)); // 90°
+        assert!(!wedge.contains(4096, 0)); // 0°
     }
 }

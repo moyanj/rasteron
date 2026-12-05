@@ -276,7 +276,11 @@ mod tests {
     /// 所有 8 位通道格式都应把边缘像素平均成中间色。
     #[test]
     fn ssaa_averages_a_hard_edge() {
-        for format in [PixelFormat::Rgb24, PixelFormat::Bgr24, PixelFormat::Rgba8888] {
+        for format in [
+            PixelFormat::Rgb24,
+            PixelFormat::Bgr24,
+            PixelFormat::Rgba8888,
+        ] {
             let bpp = format.bytes_per_pixel();
             let info = FramebufferInfo::new(4, 4, 4 * bpp, format);
             let mut fb = vec![0u8; info.buffer_size()];

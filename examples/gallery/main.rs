@@ -34,15 +34,13 @@
 use rasteron::Renderer;
 use rasteron::angle::Angle;
 use rasteron::color::{
-    BLACK, BLUE, CYAN, GRAY, GREEN, MAGENTA, RED, WHITE, YELLOW, Color, PixelFormat,
+    BLACK, BLUE, CYAN, Color, GRAY, GREEN, MAGENTA, PixelFormat, RED, WHITE, YELLOW,
 };
-use rasteron::font::{DEFAULT_FONT, Font};
 use rasteron::font::ttf::TtfFont;
+use rasteron::font::{DEFAULT_FONT, Font};
 use rasteron::framebuffer::FramebufferInfo;
 use rasteron::pixel::Pixel;
-use rasteron::programmable::shader::{
-    GradientFs, Passthrough2D, TextureFs as BuiltinTextureFs,
-};
+use rasteron::programmable::shader::{GradientFs, Passthrough2D, TextureFs as BuiltinTextureFs};
 use rasteron::programmable::texture::{FilterMode, Texture2D, WrapMode};
 use rasteron::programmable::{
     BlendMode, FragmentInput, FragmentOutput, FragmentShader, Pipeline, PipelineState,
@@ -257,10 +255,7 @@ fn main() {
             panic!("sub_view_with_back_buffer 未能构造子渲染器");
         };
         let (pw, ph) = (panel.info().width, panel.info().height);
-        assert!(
-            panel.is_double_buffered(),
-            "子视口同样支持 swap_buffers"
-        );
+        assert!(panel.is_double_buffered(), "子视口同样支持 swap_buffers");
 
         // 子渲染器内坐标从 (0, 0) 开始——这就是「独立坐标系」。
         panel.clear(Color::new(34, 34, 44));
@@ -633,8 +628,7 @@ fn cell_pixel_format(r: &mut Renderer, c: Pixel) {
         let y = c.y + (i / 4) * (TH + 17);
         let mut buf = vec![0u8; TW * TH * format.bytes_per_pixel()];
         {
-            let info =
-                FramebufferInfo::new(TW, TH, TW * format.bytes_per_pixel(), format);
+            let info = FramebufferInfo::new(TW, TH, TW * format.bytes_per_pixel(), format);
             let mut sub = Renderer::new(info, &mut buf);
             sub.clear(BLACK);
             // 同一图案：红条 / 绿条 / 蓝条 / 半透明黄圆。
@@ -902,12 +896,30 @@ fn cell_pipeline_points(r: &mut Renderer, c: Pixel) {
 /// 在右下角到头（给 `[1, 1]` 会让渐变在中点就饱和）。
 fn cell_pipeline_gradient(r: &mut Renderer, c: Pixel) {
     let quad = [
-        Vertex2D { position: [0.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 1.0], varying: () },
-        Vertex2D { position: [0.0, 0.0], varying: () },
-        Vertex2D { position: [1.0, 1.0], varying: () },
-        Vertex2D { position: [0.0, 1.0], varying: () },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: (),
+        },
+        Vertex2D {
+            position: [0.0, 1.0],
+            varying: (),
+        },
     ];
     r.draw_arrays(
         PrimitiveType::Triangles,
@@ -941,12 +953,30 @@ fn cell_pipeline_texture(r: &mut Renderer, c: Pixel) {
 
     // UV 故意超出 [0, 1]，两种寻址方式的差别才看得出来。
     let quad = [
-        Vertex2D { position: [0.0, 0.0], varying: [0.0f32, 0.0f32] },
-        Vertex2D { position: [1.0, 0.0], varying: [2.0f32, 0.0f32] },
-        Vertex2D { position: [1.0, 1.0], varying: [2.0f32, 2.0f32] },
-        Vertex2D { position: [0.0, 0.0], varying: [0.0f32, 0.0f32] },
-        Vertex2D { position: [1.0, 1.0], varying: [2.0f32, 2.0f32] },
-        Vertex2D { position: [0.0, 1.0], varying: [0.0f32, 2.0f32] },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: [0.0f32, 0.0f32],
+        },
+        Vertex2D {
+            position: [1.0, 0.0],
+            varying: [2.0f32, 0.0f32],
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: [2.0f32, 2.0f32],
+        },
+        Vertex2D {
+            position: [0.0, 0.0],
+            varying: [0.0f32, 0.0f32],
+        },
+        Vertex2D {
+            position: [1.0, 1.0],
+            varying: [2.0f32, 2.0f32],
+        },
+        Vertex2D {
+            position: [0.0, 1.0],
+            varying: [0.0f32, 2.0f32],
+        },
     ];
     let modes = [
         (FilterMode::Nearest, WrapMode::Clamp, "CLAMP STRETCH"),
@@ -980,9 +1010,18 @@ fn cell_pipeline_texture(r: &mut Renderer, c: Pixel) {
 fn cell_pipeline_add_blend(r: &mut Renderer, c: Pixel) {
     // 三个三角形两两交叠，Add 下交叠区更亮；None 下只剩最后写入的片元。
     let verts = [
-        Vertex2D { position: [0.15, 0.15], varying: Color::with_alpha(255, 40, 40, 170) },
-        Vertex2D { position: [0.85, 0.45], varying: Color::with_alpha(40, 255, 90, 170) },
-        Vertex2D { position: [0.50, 0.90], varying: Color::with_alpha(50, 90, 255, 170) },
+        Vertex2D {
+            position: [0.15, 0.15],
+            varying: Color::with_alpha(255, 40, 40, 170),
+        },
+        Vertex2D {
+            position: [0.85, 0.45],
+            varying: Color::with_alpha(40, 255, 90, 170),
+        },
+        Vertex2D {
+            position: [0.50, 0.90],
+            varying: Color::with_alpha(50, 90, 255, 170),
+        },
     ];
     r.draw_arrays(
         PrimitiveType::Triangles,
@@ -1027,14 +1066,18 @@ fn cell_format_565(r: &mut Renderer, c: Pixel) {
     fn band(format: PixelFormat) -> Vec<u8> {
         let mut buf = vec![0u8; TW * TH * format.bytes_per_pixel()];
         {
-            let info =
-                FramebufferInfo::new(TW, TH, TW * format.bytes_per_pixel(), format);
+            let info = FramebufferInfo::new(TW, TH, TW * format.bytes_per_pixel(), format);
             let mut sub = Renderer::new(info, &mut buf);
             sub.clear(BLACK);
             // 渐变经过 5/6/5 量化——量化误差在这条带上最明显。
             for i in 0..32 {
                 let v = (i * 8) as u8;
-                sub.fill_rect(Pixel::new(i * TW / 32, 4), TW / 32 + 1, 12, Color::new(v, 255 - v, v));
+                sub.fill_rect(
+                    Pixel::new(i * TW / 32, 4),
+                    TW / 32 + 1,
+                    12,
+                    Color::new(v, 255 - v, v),
+                );
             }
             sub.fill_rect(Pixel::new(0, 22), TW, 14, Color::new(255, 128, 0));
         }
@@ -1054,18 +1097,23 @@ fn cell_format_565(r: &mut Renderer, c: Pixel) {
         }
     }
     blit_converted(
-            r,
-            Pixel::new(c.x, c.y),
-            TW,
-            TH,
-            PixelFormat::Bgr24,
-            &flat,
-            TW * 3,
-        );
+        r,
+        Pixel::new(c.x, c.y),
+        TW,
+        TH,
+        PixelFormat::Bgr24,
+        &flat,
+        TW * 3,
+    );
     // 左侧一条逐级色阶，看量化台阶。
     for i in 0..8 {
         let v = (i * 36) as u8;
-        r.fill_rect(Pixel::new(c.x, c.y + 50 + i * 8), 50, 8, Color::new(v, 255 - v, v));
+        r.fill_rect(
+            Pixel::new(c.x, c.y + 50 + i * 8),
+            50,
+            8,
+            Color::new(v, 255 - v, v),
+        );
     }
     note(r, c, NOTE_DY, "BGR565 5 6 5 QUANTIZE");
 }

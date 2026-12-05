@@ -1,5 +1,5 @@
 use crate::utils::{ceil_to_usize, floor_to_usize, normalized_to_screen};
-use crate::{color::Color, error::DrawError, Renderer};
+use crate::{Renderer, color::Color, error::DrawError};
 pub mod cache;
 pub mod shader;
 pub mod texture;
@@ -1041,8 +1041,8 @@ mod tests {
     use super::*;
     use crate::color::{Color as C, PixelFormat as Fmt};
     use crate::framebuffer::FramebufferInfo;
-    use crate::programmable::shader::Passthrough2D;
     use crate::programmable::Vertex2D;
+    use crate::programmable::shader::Passthrough2D;
 
     /// 容差常量：光栅化用 f32 累加重心坐标，插值后允许极小的舍入偏差。
     const EPS: f32 = 1e-4;
@@ -1732,11 +1732,7 @@ mod tests {
         let pixel_of = |p: [f32; 2]| -> (usize, usize) {
             let round = |v: f32| -> usize {
                 let r = v + 0.5;
-                if r <= 0.0 {
-                    0
-                } else {
-                    r as usize
-                }
+                if r <= 0.0 { 0 } else { r as usize }
             };
             (round(p[0]), round(p[1]))
         };
@@ -2746,9 +2742,11 @@ mod tests {
         );
         let mut renderer = Renderer::new(info, &mut buffer);
         let empty: [Vertex2D<C>; 0] = [];
-        assert!(renderer
-            .draw_arrays(PrimitiveType::Triangles, &empty, &pipeline)
-            .is_ok());
+        assert!(
+            renderer
+                .draw_arrays(PrimitiveType::Triangles, &empty, &pipeline)
+                .is_ok()
+        );
         assert_eq!(
             pipeline.vertex_shader.calls.get(),
             0,
@@ -2776,9 +2774,11 @@ mod tests {
             position: [0.0, 0.0],
             varying: C::new(255, 0, 0),
         }];
-        assert!(renderer
-            .draw_arrays(PrimitiveType::Points, &vertices, &pipeline)
-            .is_ok());
+        assert!(
+            renderer
+                .draw_arrays(PrimitiveType::Points, &vertices, &pipeline)
+                .is_ok()
+        );
         assert_eq!(
             pipeline.vertex_shader.calls.get(),
             0,

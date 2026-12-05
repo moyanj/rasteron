@@ -62,8 +62,7 @@ fn single_buffered_panels_do_not_paint_outside() {
     let mut buffer = vec![SENTINEL; info.buffer_size()];
     {
         for &(x, y, pw, ph, color) in PANELS.iter() {
-            let mut panel =
-                sub_view(&mut buffer, &info, x, y, pw, ph).expect("面板窗口应当可用");
+            let mut panel = sub_view(&mut buffer, &info, x, y, pw, ph).expect("面板窗口应当可用");
             // 画满整个面板，边界处不做任何保留——任何越界都会立刻显形。
             panel.fill_rect(Pixel::new(0, 0), pw, ph, PALETTE[color as usize]);
         }
@@ -98,8 +97,7 @@ fn each_panel_contains_only_its_own_color() {
     let mut buffer = vec![SENTINEL; info.buffer_size()];
     {
         for &(x, y, pw, ph, color) in PANELS.iter() {
-            let mut panel =
-                sub_view(&mut buffer, &info, x, y, pw, ph).expect("面板窗口应当可用");
+            let mut panel = sub_view(&mut buffer, &info, x, y, pw, ph).expect("面板窗口应当可用");
             panel.fill_rect(Pixel::new(0, 0), pw, ph, PALETTE[color as usize]);
         }
     }
@@ -139,7 +137,10 @@ fn sub_view_drawing_equals_offset_drawing_on_the_parent() {
     // (b) 直接在父缓冲上按同样的偏移、同样的尺寸绘制。
     let mut via_parent = vec![SENTINEL; size];
     {
-        let mut renderer = Renderer::new(FramebufferInfo::new(W, H, pitch, PixelFormat::Rgba8888), &mut via_parent);
+        let mut renderer = Renderer::new(
+            FramebufferInfo::new(W, H, pitch, PixelFormat::Rgba8888),
+            &mut via_parent,
+        );
         renderer.fill_rect(Pixel::new(x, y), pw, ph, PALETTE[0]);
     }
     assert_eq!(
@@ -157,7 +158,10 @@ fn sub_view_drawing_equals_offset_drawing_on_the_parent() {
     }
     let mut via_parent = vec![SENTINEL; size];
     {
-        let mut renderer = Renderer::new(FramebufferInfo::new(W, H, pitch, PixelFormat::Rgba8888), &mut via_parent);
+        let mut renderer = Renderer::new(
+            FramebufferInfo::new(W, H, pitch, PixelFormat::Rgba8888),
+            &mut via_parent,
+        );
         renderer.fill_rect(Pixel::new(x, y), pw / 2, ph / 2, PALETTE[1]);
     }
     assert_eq!(via_panel, via_parent, "半窗口矩形也应逐字节一致");
@@ -173,8 +177,7 @@ fn sub_view_writes_never_touch_row_padding() {
     let mut buffer = vec![SENTINEL; info.buffer_size()];
     {
         for &(x, y, pw, ph, color) in PANELS.iter() {
-            let mut panel =
-                sub_view(&mut buffer, &info, x, y, pw, ph).expect("面板窗口应当可用");
+            let mut panel = sub_view(&mut buffer, &info, x, y, pw, ph).expect("面板窗口应当可用");
             panel.fill_rect(Pixel::new(0, 0), pw, ph, PALETTE[color as usize]);
         }
     }
@@ -199,7 +202,10 @@ fn oversized_panel_shrinks_and_stays_contained() {
         // 起点 (56, 52)，请求 40x40——远超右下角可用空间。
         let mut panel = sub_view(&mut buffer, &info, 56, 52, 40, 40).expect("应收缩而非拒绝");
         let (pw, ph) = (panel.info().width, panel.info().height);
-        assert!(pw <= W - 56 && ph <= H - 52, "收缩后的尺寸必须落在父帧缓冲内");
+        assert!(
+            pw <= W - 56 && ph <= H - 52,
+            "收缩后的尺寸必须落在父帧缓冲内"
+        );
         panel.fill_rect(Pixel::new(0, 0), pw, ph, PALETTE[1]);
     }
     // 整个缓冲里只应有 (56..64, 52..64) 这个 8x12 区域被涂，其余保持哨兵。

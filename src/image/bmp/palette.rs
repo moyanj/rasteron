@@ -88,10 +88,7 @@ impl<'a> Palette<'a> {
             Some(value) => value,
             None => return Color::new(0, 0, 0),
         };
-        match self
-            .data
-            .get(start..start + super::PALETTE_ENTRY_LEN)
-        {
+        match self.data.get(start..start + super::PALETTE_ENTRY_LEN) {
             // 条目是 B, G, R, 0。
             Some(entry) => Color::new(entry[2], entry[1], entry[0]),
             None => Color::new(0, 0, 0),
@@ -115,7 +112,12 @@ impl<'a> Palette<'a> {
             8 => {
                 let count = source.len().min(pixel_count);
                 for index in 0..count {
-                    store_color(target, index * bpp, format, self.color(u32::from(source[index])));
+                    store_color(
+                        target,
+                        index * bpp,
+                        format,
+                        self.color(u32::from(source[index])),
+                    );
                 }
             }
             4 => {

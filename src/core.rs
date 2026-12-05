@@ -1,5 +1,5 @@
 use crate::angle::{Angle, Wedge};
-use crate::color::{blend_565, decode_565_bytes, encode_565_bytes, pack_565, Color, Layout565};
+use crate::color::{Color, Layout565, blend_565, decode_565_bytes, encode_565_bytes, pack_565};
 use crate::framebuffer::{FramebufferInfo, PixelFormat};
 use crate::pixel::Pixel;
 #[cfg(feature = "simd")]
@@ -1837,7 +1837,7 @@ mod tests {
     use alloc::vec;
     use alloc::vec::Vec;
 
-    use super::{load_565, store_565, Renderer, FMT_565_LITTLE_ENDIAN};
+    use super::{FMT_565_LITTLE_ENDIAN, Renderer, load_565, store_565};
     use crate::angle::Angle;
     use crate::color::{Color, PixelFormat};
     use crate::framebuffer::FramebufferInfo;
@@ -4728,11 +4728,7 @@ mod tests {
                 .copied()
                 .filter(|(_, y)| {
                     let dy = *y as i64 - center_y;
-                    if lower {
-                        dy >= 0
-                    } else {
-                        dy <= 0
-                    }
+                    if lower { dy >= 0 } else { dy <= 0 }
                 })
                 .collect();
 

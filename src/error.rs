@@ -298,8 +298,8 @@ mod tests {
     extern crate alloc;
 
     use super::{BmpError, ColorParseError, DrawError, TextureError};
-    use alloc::string::String;
     use alloc::format;
+    use alloc::string::String;
     use core::fmt::Write;
 
     /// `#![no_std]` 下 `ToString` 由 `alloc` 实现，测试模块需显式引入；
@@ -361,10 +361,7 @@ mod tests {
             "不支持的位域掩码组合"
         );
         assert_eq!(
-            display_of(BmpError::BufferTooSmall {
-                need: 12,
-                have: 8
-            }),
+            display_of(BmpError::BufferTooSmall { need: 12, have: 8 }),
             "目标缓冲过小：需要 12 字节，实际提供 8 字节"
         );
         assert_eq!(
@@ -415,7 +412,11 @@ mod tests {
                 index: usize::MAX,
                 vertex_count: usize::MAX
             }),
-            format!("索引 {} 超出顶点缓冲范围（共 {} 个顶点）", usize::MAX, usize::MAX)
+            format!(
+                "索引 {} 超出顶点缓冲范围（共 {} 个顶点）",
+                usize::MAX,
+                usize::MAX
+            )
         );
     }
 
@@ -481,8 +482,14 @@ mod tests {
         assert_eq!(f, g);
 
         // 变体间不相等：`Eq` 保证可安全用于 match 去重 / HashMap 键。
-        assert_ne!(ColorParseError::InvalidLength, ColorParseError::InvalidDigit);
-        assert_ne!(TextureError::DimensionOverflow, TextureError::LengthMismatch);
+        assert_ne!(
+            ColorParseError::InvalidLength,
+            ColorParseError::InvalidDigit
+        );
+        assert_ne!(
+            TextureError::DimensionOverflow,
+            TextureError::LengthMismatch
+        );
     }
 
     /// 变体全覆盖：三个枚举的**每个**变体都必须有 `Display` 分支。
